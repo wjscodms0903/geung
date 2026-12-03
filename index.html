@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>공기업 서류 가산점·합격 예측기</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --surface:#fff; --surface-2:#f0f2f8; --text:#16181d; --text-sub:#656b7b;
+    --border:#e4e7f0; --primary:#3b66f5; --primary-soft:rgba(59,102,245,.11);
+    --success:#0f8a4a; --success-soft:rgba(22,163,74,.12);
+    --warn:#b45309; --warn-soft:rgba(234,88,12,.12);
+    --danger:#b42318; --danger-soft:rgba(220,38,38,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#111216; --surface:#1b1d24; --surface-2:#242731; --text:#f3f4f8; --text-sub:#9ca3b4;
+      --border:#2c303d; --primary:#6384ff; --primary-soft:rgba(99,132,255,.16);
+      --success:#4ade80; --success-soft:rgba(34,197,94,.16);
+      --warn:#fbbf24; --warn-soft:rgba(251,146,60,.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,.14);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.45;
+       padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
+  .wrap{max-width:760px;margin:0 auto}
+  header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+  header p{margin:3px 0 14px;font-size:12px;color:var(--text-sub)}
+  .stepper{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:14px}
+  .step-tab{border:1px solid var(--border);background:var(--surface);color:var(--text-sub);border-radius:12px;
+            padding:9px 4px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;
+            display:flex;align-items:center;justify-content:center;gap:6px}
+  .step-tab .num{width:20px;height:20px;border-radius:50%;background:var(--surface-2);display:flex;
+                 align-items:center;justify-content:center;font-size:11px;font-weight:800}
+  .step-tab.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+  .step-tab.active .num{background:var(--primary);color:#fff}
+  .step-tab.done .num{background:var(--success);color:#fff}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+  .card h2{margin:0 0 6px;font-size:17px;font-weight:800}
+  .card .desc{margin:0 0 14px;font-size:13px;color:var(--text-sub)}
+  .section-label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;
+                 margin:16px 0 8px;color:var(--text)}
+  .section-label span{font-size:11px;font-weight:600;color:var(--text-sub)}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--text-sub);margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--border);
+      background:var(--surface-2);color:var(--text);font-family:inherit;font-size:14px;outline:none}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--primary)}
+  .field input[type=range]{padding:0;background:transparent;accent-color:var(--primary)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .search-box{position:relative;margin-bottom:10px}
+  .search-box input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--border);
+      background:var(--surface-2);color:var(--text);font-family:inherit;font-size:15px;outline:none}
+  .search-box input:focus{border-color:var(--primary)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;-webkit-overflow-scrolling:touch}
+  .chip{border:1px solid var(--border);background:var(--surface);color:var(--text-sub);border-radius:999px;
+        padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer}
+  .chip.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+  .org-list{display:flex;flex-direction:column;gap:8px}
+  .org-main{flex:1;min-width:0}
+  .org-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+           border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 13px;
+           font-family:inherit;color:var(--text);cursor:pointer}
+  .org-row:active{background:var(--surface-2)}
+  .org-name{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .org-name .type{font-size:10px;font-weight:700;color:var(--text-sub);border:1px solid var(--border);
+                  border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:2px}
+  .org-meta{font-size:11.5px;color:var(--text-sub);margin-top:3px}
+  .org-score{text-align:right;flex:0 0 auto}
+  .org-score .score{font-size:15px;font-weight:800;color:var(--primary);white-space:nowrap}
+  .org-score .score small{font-size:10px;color:var(--text-sub);font-weight:600}
+  .badge{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px}
+  .badge.safe{background:var(--success-soft);color:var(--success)}
+  .badge.mid{background:var(--primary-soft);color:var(--primary)}
+  .badge.low{background:var(--danger-soft);color:var(--danger)}
+  .badge.pass{background:var(--success-soft);color:var(--success)}
+  .badge.unknown{background:var(--warn-soft);color:var(--warn)}
+  .add-custom-box{display:flex;gap:8px;margin-top:14px}
+  .add-custom-box input{flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--border);
+       background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13px;outline:none}
+  .add-custom-box button{border:1px solid var(--primary);background:var(--primary-soft);color:var(--primary);
+       border-radius:12px;padding:0 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+  details.cat{border:1px solid var(--border);border-radius:12px;padding:0 12px;margin-bottom:8px;background:var(--surface)}
+  details.cat summary{cursor:pointer;padding:11px 0;font-size:13px;font-weight:800;list-style:none;
+       display:flex;justify-content:space-between;align-items:center}
+  details.cat summary::-webkit-details-marker{display:none}
+  details.cat summary::after{content:"＋";color:var(--text-sub);font-weight:700}
+  details.cat[open] summary::after{content:"－"}
+  .check-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:10px}
+  @media (max-width:360px){.check-grid{grid-template-columns:1fr}}
+  .check-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--border);
+       background:var(--surface-2);color:var(--text);border-radius:10px;padding:8px 10px;font-size:12px;
+       font-family:inherit;text-align:left;cursor:pointer;line-height:1.25}
+  .check-btn.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);font-weight:700}
+  .check-btn .check-name{flex:1}
+  .check-btn .check-pts{font-size:10px;font-weight:800;opacity:.8;white-space:nowrap}
+  .counter{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);
+       border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  .counter .ctrl{display:flex;align-items:center;gap:8px}
+  .counter button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:9px;
+       width:34px;height:34px;font-size:17px;font-weight:800;cursor:pointer}
+  .counter .val{min-width:52px;text-align:center;font-size:15px;font-weight:800}
+  .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);
+       padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:40}
+  .nav-inner{max-width:760px;margin:0 auto;display:flex;gap:8px}
+  .btn{border:none;border-radius:13px;padding:13px 14px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+  .btn-primary{flex:1;background:var(--primary);color:#fff}
+  .btn-soft{background:var(--surface-2);color:var(--text)}
+  .tip-box{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:11px 12px;
+       font-size:12px;color:var(--text-sub);line-height:1.5}
+  .verdict{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;padding:11px 13px;margin:10px 0}
+  .verdict.safe{background:var(--success-soft);color:var(--success)}
+  .verdict.mid{background:var(--primary-soft);color:var(--primary)}
+  .verdict.low{background:var(--danger-soft);color:var(--danger)}
+  .verdict.unknown{background:var(--warn-soft);color:var(--warn)}
+  .verdict b{font-size:14px}
+  .verdict span{font-size:12px;font-weight:700}
+  .bar{height:9px;border-radius:999px;background:var(--surface-2);position:relative;overflow:hidden}
+  .bar > i{position:absolute;left:0;top:0;bottom:0;background:var(--primary);border-radius:999px}
+  .bar > u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--warn)}
+  .meter{display:flex;justify-content:space-between;font-size:11px;color:var(--text-sub);margin-top:5px}
+  .modal-root{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}
+  .modal-root.open{display:flex}
+  .sheet{background:var(--surface);width:100%;max-width:760px;max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;
+         padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+  @media (min-width:720px){.modal-root{align-items:center}.sheet{border-radius:20px;max-height:84vh}}
+  .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+  .sheet-head h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .sheet-close{border:none;background:var(--surface-2);color:var(--text);width:32px;height:32px;border-radius:50%;
+         font-size:16px;font-weight:800;cursor:pointer;flex:0 0 auto}
+  .sub{font-size:12px;color:var(--text-sub);margin:2px 0 12px}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--border);font-size:13px}
+  .kv:last-child{border-bottom:none}
+  .kv span{color:var(--text-sub)}
+  .kv b{font-weight:700;text-align:right}
+  .grp{margin-top:12px}
+  .grp h4{margin:0 0 6px;font-size:12px;font-weight:800;color:var(--primary);display:flex;justify-content:space-between}
+  .grp h4 em{font-style:normal;color:var(--text-sub);font-weight:700;font-size:11px}
+  .item{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:6px 9px;border-radius:8px;margin-bottom:4px;
+        background:var(--surface-2);color:var(--text-sub)}
+  .item.hit{background:var(--primary-soft);color:var(--primary);font-weight:700}
+  .item .pts{white-space:nowrap;font-weight:800;font-size:11px}
+  .src{font-size:11px;color:var(--text-sub);line-height:1.5}
+  .est{display:inline-block;font-size:10px;font-weight:800;color:var(--warn);background:var(--warn-soft);
+       border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));
+       background:var(--text);color:var(--bg);font-size:12px;font-weight:700;padding:9px 14px;border-radius:999px;
+       opacity:0;transition:opacity .2s;z-index:80;pointer-events:none}
+  .toast.on{opacity:.95}
+  .empty{padding:22px;text-align:center;font-size:13px;color:var(--text-sub)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>공기업 서류 가산점·합격 예측기</h1>
+    <p>내 스펙을 한 번 입력하면 42개 기관 서류 점수를 한 번에 비교해요 (2024~2026 공고 기준)</p>
+  </header>
+  <div class="stepper" id="stepper">
+    <button class="step-tab" data-step="1"><span class="num">1</span>내 스펙 입력</button>
+    <button class="step-tab" data-step="2"><span class="num">2</span>기업별 비교</button>
+  </div>
+  <div id="stage"></div>
+</div>
+<div class="nav"><div class="nav-inner" id="navInner"></div></div>
+<div class="modal-root" id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   공기업 서류 가산점·합격 예측기
+   데이터 출처: 각 기관 2024~2026 신입(일반행정/사무) 채용공고,
+   JOB-ALIO 공고 요약, 기관 채용 홈페이지. 세부 배점은 공고 원문 확인 필요.
+   ============================================================ */
+
+const STORAGE_KEY = "pcs_v5";
+
+/* ---------- 자격증 마스터 ---------- */
+const CERT_CATS = [
+  { name: "한국사", items: [
+    ["han1","한국사능력검정 1급"],["han2","한국사능력검정 2급"],["han3","한국사능력검정 3급"],["han4","한국사능력검정 4급"]
+  ]},
+  { name: "국어·글쓰기", items: [
+    ["kbs1","KBS한국어능력 1급"],["kbs2p","KBS한국어능력 2+급"],["kbs3p","KBS한국어능력 3+급"],["kbs4p","KBS한국어능력 4+급"],
+    ["kor1","국어능력인증 1급"],["kor2","국어능력인증 2급"],["kor3","국어능력인증 3급"],["kor4","국어능력인증 4급"],
+    ["sil1","실용글쓰기 1급"],["sil2","실용글쓰기 2급"],["silj","실용글쓰기 준2급"],["sil3","실용글쓰기 3급"]
+  ]},
+  { name: "IT·데이터", items: [
+    ["comp1","컴퓨터활용능력 1급"],["comp2","컴퓨터활용능력 2급"],["comp3","컴퓨터활용능력 3급"],
+    ["office","사무자동화산업기사"],["word","워드프로세서(구 1급)"],["itq_a","ITQ A등급"],["itq_b","ITQ B등급"],["mos","MOS Master"],
+    ["itg","정보처리기사"],["its","정보처리산업기사"],["itf","정보처리기능사"],["isg","정보보안기사"],["iss","정보보안산업기사"],
+    ["big","빅데이터분석기사"],["adsp","ADsP"],["adp","ADP"],["sqld","SQLD"],["sqlp","SQLP"],["dasp","DAsP"],["dap","DAP"],
+    ["aicea","AICE Associate"],["aicep","AICE Professional"],
+    ["imt","정보관리기술사"],["ictt","정보통신기술사"],["cst","컴퓨터시스템응용기술사"],["isa","정보시스템감리사"]
+  ]},
+  { name: "회계·금융", items: [
+    ["se1","전산세무 1급"],["se2","전산세무 2급"],["hoe1","전산회계 1급"],["hoe2","전산회계 2급"],
+    ["hoegye1","회계관리 1급"],["hoegye2","회계관리 2급"],["jaegyeong","재경관리사"],["tat1","TAT 1급"],["fat1","FAT 1급"],
+    ["semu1","세무회계 1급"],["semu2","세무회계 2급"],["erp","ERP정보관리사"],["ifrs","IFRS관리사"],["jeonsan_unyong1","전산회계운용사 1급"],
+    ["invest","투자자산운용사"],["credit","신용분석사"],["fin_analyst","금융투자분석사"],["cfp","CFP"],["afpk","AFPK"],["fp","자산관리사(FP)"]
+  ]},
+  { name: "전문자격", items: [
+    ["cpa","공인회계사(KICPA)"],["aicpa","AICPA"],["tax","세무사"],["labor","공인노무사"],["lawyer","변호사"],["patent","변리사"],
+    ["appraiser","감정평가사"],["scrivener","법무사"],["actuary","보험계리사"],["customs","관세사"],
+    ["cfa3","CFA Level 3"],["cfa2","CFA Level 2"],["frm","FRM"],["cia","CIA"],["cisa","CISA"],["cissp","CISSP"]
+  ]},
+  { name: "조사·복지·상담", items: [
+    ["sajo1","사회조사분석사 1급"],["sajo2","사회조사분석사 2급"],["sw1","사회복지사 1급"],["sw2","사회복지사 2급"],
+    ["jikup1","직업상담사 1급"],["jikup2","직업상담사 2급"],["rehab2","장애인재활상담사 2급"],["psych2","임상심리사 2급"],
+    ["counsel2","상담심리사 2급"],["housing_welfare","주거복지사"]
+  ]},
+  { name: "안전·환경·기술", items: [
+    ["safe_g","산업안전기사"],["safe_s","산업안전산업기사"],["hyg_g","산업위생관리기사"],
+    ["env_air","대기환경기사"],["env_water","수질환경기사"],["env_waste","폐기물처리기사"],["chem","화공기사"],
+    ["mech","일반기계기사"],["elec","전기기사"],["civil","토목기사"],["arch","건축기사"],["fire","소방설비기사"],
+    ["rail_op","철도교통관제사"],["rail_license","제2종 전기차량운전면허"],["rail_veh","철도차량운전면허"]
+  ]},
+  { name: "기타", items: [
+    ["tech_sa","국가기술자격 기술사"],["any_gisa","국가기술자격 기사"],["any_san","국가기술자격 산업기사"],["any_skill","국가기술자격 기능사"],
+    ["mgmt_guide","경영지도사"],["tech_guide","기술지도사"],["tech_transfer","기술거래사"],["carbon","탄소중립전문가"],
+    ["logistics","물류관리사"],["trade1","국제무역사 1급"],["credit_mgr","신용관리사"],["cppg","CPPG"],["pia","PIA"],
+    ["realtor","공인중개사"],["driver1","운전면허 1종"],["driver2","운전면허 2종"],
+    ["spk_ih","OPIc IH·토익스피킹 AL 이상"]
+  ]}
+];
+
+const CERT_NAME = {};
+CERT_CATS.forEach(c => c.items.forEach(([id,n]) => { CERT_NAME[id] = n; }));
+
+/* ---------- 공통 가점 정의 ---------- */
+const BONUS_DEFS = {
+  vet5:      { id:"vet5",      label:"취업지원(보훈) 5%", pts:5 },
+  vet10:     { id:"vet10",     label:"취업지원(보훈) 10%", pts:10 },
+  disabled:  { id:"disabled",  label:"장애인", pts:5 },
+  low:       { id:"low",       label:"저소득·한부모", pts:5 },
+  north:     { id:"north",     label:"북한·다문화·자립", pts:5 },
+  local:     { id:"local",     label:"비수도권·지역인재", pts:3 },
+  intern:    { id:"intern",    label:"기관 인턴 수료", pts:5 },
+  career:    { id:"career",    label:"공공기관 경력", pts:5 }
+};
+const PROFILE_BONUSES = ["local","vet5","vet10","disabled","low","north","intern","career"];
+
+/* ---------- 기관 데이터 ---------- */
+const G = (name, items, single) => ({ name, items: items.map(([id,pts]) => ({id,pts})), single: single !== false });
+
+const ORGS = [
+  /* ===== 기존 상세 반영 7곳 ===== */
+  {
+    key:"kepco", name:"한국전력공사", type:"공기업", label:"한국전력공사 (사무)", screen:"정량", ratio:"50배수",
+    lang:{ max:100, min:0, full:990, base:0 }, certMax:20, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:114, cutSource:"2026 공고·합격후기 기준",
+    cutData:"공고상 120점 이상 전원합격 상한제 / 최근 사무 일반 합격선 약 114~120점대 (예: 경북 114.2점)",
+    note:"외국어(100) + 자격증(최대 20)으로 50배수 선발. 토익 850점 + 공통자격 3~4개면 안정권입니다.",
+    groups:[
+      G("한국사 분야 (최고 1개 · 5점)", [["han3",5],["han2",5],["han1",5]]),
+      G("국어능력 분야 (최고 1개 · 5점)", [["kor3",5],["kbs3p",5],["silj",5],["kor2",5],["kbs2p",5],["sil2",5]]),
+      G("IT 분야 (최고 1개 · 5점)", [["comp1",5],["itg",5],["its",5],["office",5],["adsp",5],["adp",5],["sqld",5],["sqlp",5],["dasp",5],["dap",5],["aicea",5],["aicep",5]]),
+      G("외국어 말하기 (최고 1개 · 5점)", [["spk_ih",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local]
+  },
+  {
+    key:"geps", name:"공무원연금공단", type:"준정부기관", label:"공무원연금공단 (5급 사무)", screen:"정량", ratio:"25배수",
+    lang:{ max:30, min:0, full:990, base:0 }, certMax:50, eduMax:20, eduMaxCount:5, bonusMax:10,
+    cut:75, cutSource:"2026 공고(알리오)·모집현황 기준",
+    cutData:"공식 커트라인 비공개 (25배수 선발 · 2026 상반기 행정/법학 348명 중 125명, 경영 1007명 중 176명 서류 합격)",
+    note:"자소서는 적·부 심사 후 정량 100점 + 우대 10점으로 선발합니다. 25배수라 자격·교육을 고르게 채우면 유리합니다.",
+    groups:[
+      G("공통 — 한국사 (최고 1개)", [["han1",5],["han2",3]]),
+      G("공통 — OA (최고 1개)", [["comp1",5],["comp2",3]]),
+      G("직렬·전문화 자격 (최고 1개)", [
+        ["lawyer",25],["cpa",25],["tax",25],["labor",25],["appraiser",25],
+        ["se1",20],["jaegyeong",20],["invest",20],["sajo1",20],["sw1",20],
+        ["se2",15],["hoegye1",15],["semu1",15],["sajo2",15],["sw2",15],["jikup1",15],["itg",15],["isg",15],
+        ["hoe1",10],["hoegye2",10],["semu2",10],["its",10],["iss",10],["jeonsan_unyong1",10]
+      ])
+    ],
+    bonuses:[BONUS_DEFS.vet10, BONUS_DEFS.disabled]
+  },
+  {
+    key:"nps", name:"국민연금공단", type:"준정부기관", label:"국민연금공단 (6급 사무)", screen:"정량", ratio:"10배수",
+    lang:{ max:10, min:0, full:990, base:0 }, certMax:50, eduMax:20, eduMaxCount:5, essayMax:20, bonusMax:10,
+    cut:86, cutSource:"2026 공고·위포트 합격후기 기준",
+    cutData:"공식 커트라인 비공개 (10배수 선발) / 합격자 평균: 자격(한능검1·컴활1·직무자격) + 교육 만점 + 토익 850+",
+    note:"서류 배점 중 자격사항(50점) 비중이 절반입니다. 한능검 2급 탈락 사례가 있어 가점 풀 세팅이 유리합니다.",
+    groups:[
+      G("정보 분야 (최고 1개 · 18점)", [["comp1",18],["itg",18],["aicea",18],["comp2",12],["its",12],["office",12],["word",12]]),
+      G("사무1 분야 (최고 1개 · 16점)", [["cfp",16],["afpk",16],["sajo1",16],["sw1",16],["se1",12],["tat1",12],["sajo2",12],["fin_analyst",12],["invest",12],["se2",8],["hoe1",8],["fat1",8]]),
+      G("사무2 분야 (최고 1개 · 16점)", [["han1",16],["kbs1",16],["han2",12],["kbs2p",12],["han3",8],["kbs3p",8],["silj",8]])
+    ],
+    bonuses:[BONUS_DEFS.vet10, BONUS_DEFS.disabled]
+  },
+  {
+    key:"nhis", name:"국민건강보험공단", type:"준정부기관", label:"국민건강보험공단 (행정직)", screen:"정량", ratio:"7~10배수",
+    lang:{ max:20, min:0, full:990, base:0 }, certMax:35, eduMax:15, eduMaxCount:5, essayMax:20, bonusMax:10,
+    cut:84, cutSource:"2026 공고·링커리어 합격후기 기준",
+    cutData:"공식 커트라인 비공개 (7~10배수) / 합격자 평균: 토익 840~850, 한능검1·컴활1 + 직무자격 1~2개",
+    note:"6개 항목 빈칸 없이 채우는 것이 핵심입니다. 자격증+직업교육+자소서를 고르게 맞춰야 컷을 넘깁니다.",
+    groups:[
+      G("공통·우대 자격증 (항목별 합산 · 35점 상한)", [
+        ["comp1",10],["han1",8],["han2",6],["han3",4],["adsp",6],["sqld",6],["sajo2",6],
+        ["hoegye1",5],["se1",5],["se2",5],["hoe1",5],["kbs3p",5],["silj",5]
+      ], false)
+    ],
+    bonuses:[BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.local]
+  },
+  {
+    key:"korail", name:"한국철도공사", type:"공기업", label:"한국철도공사 코레일 (사무영업)", screen:"가산점", ratio:"필기 가산",
+    lang:{ max:0 }, certMax:20, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:6.5, cutSource:"2026 공고·커뮤니티 기준",
+    cutData:"서류는 자소서 적부(불성실 제외 전원 통과) / 필기 합산 가점 평균 2.5~6.5점대 (최대 20점)",
+    note:"서류 컷은 없고, 여기 계산된 가점이 필기시험(과목당 40% 이상)에 그대로 합산됩니다.",
+    groups:[
+      G("공통직무 자격증 (최고 1개)", [["cpa",5.5],["tax",5.5],["labor",5.5],["appraiser",5.5],["realtor",5.5],["big",4],["han3",2.5],["comp1",2.5],["comp2",2.5],["mos",2.5],["word",2.5],["aicea",2.5],["adsp",2.5]]),
+      G("사무영업 직렬별 직무 (최대 2개)", [["logistics",4],["trade1",4],["itg",4],["isg",4],["sajo2",4],["credit",4],["jaegyeong",4],["se1",2.5],["se2",2.5],["hoe1",2.5],["hoegye1",2.5],["semu1",2.5],["tat1",2.5],["fat1",2.5]], false),
+      G("철도 직무 자격증", [["rail_op",4],["rail_veh",4],["rail_license",4]], false)
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled]
+  },
+  {
+    key:"krc", name:"한국농어촌공사", type:"준정부기관", label:"한국농어촌공사 (5급 행정)", screen:"정량", ratio:"20배수",
+    lang:{ max:70, min:600, rule:"krc" }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:76, cutSource:"2026 공고(알리오)·합격후기 기준",
+    cutData:"20배수 선발 (2026 5급 행정 5,515명 중 2,794명 합격 · 약 2:1) / 합격자 평균: 토익 850+·한능검 1~2급·컴활 1급",
+    note:"어학(50 + 20×토익/850, 850점 만점 70점) + 자격증(최대 10점) + 가산점. 600점 미만은 지원 불가예요.",
+    groups:[
+      G("한국사 (최고 1개)", [["han1",5],["han2",4],["han3",3]]),
+      G("국어능력 (최고 1개)", [["kor1",5],["kbs1",5],["sil1",5],["kor2",4],["kbs2p",4],["sil2",4],["kor3",3],["kbs3p",3],["silj",3]]),
+      G("IT능력 (최고 1개)", [["comp1",5],["itg",5],["comp2",4],["its",4],["office",4],["comp3",3]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local]
+  },
+  {
+    key:"hf", name:"한국주택금융공사", type:"준정부기관", label:"한국주택금융공사 (대졸 행정)", screen:"정량", ratio:"40배수",
+    lang:{ max:25, min:0, full:990, base:0 }, certMax:25, eduMax:25, eduMaxCount:5, essayMax:25, bonusMax:10,
+    cut:85, cutSource:"공식 JOB-ALIO (2026 신입 공고)",
+    cutData:"서류 40배수 선발 · 공식 커트라인 미공개",
+    note:"보훈(5/10%)·장애인(5%)·사회적배려(5%) 및 전문자격증(변호사·KICPA·계리사 5%, 세무사·노무사·정보보안기사 3%, AICPA·CFA·FRM·산업안전기사 2%)이 서류·필기에 적용됩니다.",
+    groups:[
+      G("전문자격증 가점 (서류·필기 적용 · 최고 1개)", [["lawyer",5],["cpa",5],["actuary",5],["tax",3],["labor",3],["isg",3],["aicpa",2],["cfa3",2],["cfa2",2],["frm",2],["safe_g",2],["hyg_g",2]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.intern]
+  },
+
+  /* ===== 엑셀 채용사례 4곳 ===== */
+  {
+    key:"lh", name:"한국토지주택공사", type:"공기업", label:"한국토지주택공사 (5급 일반행정)", screen:"정량", ratio:"30배수",
+    lang:{ max:70, rule:"lh", min:0, full:990 }, certMax:30, eduMax:0, eduMaxCount:5, bonusMax:10, baseRatio:0.4,
+    cut:null, cutSource:"2025 신입사원 5급 공채 공고(LH)",
+    cutData:"공식 커트라인 미공개 · 서류 30배수 · 어학 70 + 자격증 등 30 + 가산점 (항목별 만점의 40% 기본점수)",
+    note:"어학은 (TOEIC/990)×70, 565점 미만은 기본 28점. 자격은 IT·한국사 각 6점, 영어말하기·제2외국어 4점, 운전면허 2점 구조입니다. 6급은 어학 10점(토익 700 이상 만점)으로 달라요.",
+    groups:[
+      G("IT (6점)", [["itg",6],["its",6],["office",6],["comp1",6],["comp2",6]]),
+      G("한국사 (6점 · 2급 이상)", [["han2",6],["han1",6]]),
+      G("영어 말하기·제2외국어 (4점)", [["spk_ih",4]]),
+      G("운전면허 (2점)", [["driver1",2],["driver2",2]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"kosea", name:"한국사회적기업진흥원", type:"기타공공기관", label:"한국사회적기업진흥원 (사무행정)", screen:"정성", ratio:"30배수",
+    lang:{ max:0 }, certMax:5, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 일반직 채용공고(제2025-0009호)·2026 하반기 공고",
+    cutData:"서류 배점 비공개(교육·경험·자소서 정성평가) · 30배수 · 서류 60점 미만 배제",
+    note:"자격증 가점은 서류전형 최대 5점(영역별 합산). 사회형평 가점은 전형별 3~10점 별도입니다.",
+    groups:[
+      G("경영관리 (3점)", [["mgmt_guide",3]]),
+      G("조사분석 (1~3점)", [["sajo1",3],["sajo2",1]]),
+      G("정보처리 (1~5점)", [["tech_sa",5],["itg",3],["its",1]]),
+      G("한국사 (1~2점)", [["han1",2],["han2",1]]),
+      G("노동·노무 (5점)", [["labor",5]]),
+      G("OA·문서 (1~2점)", [["comp1",2],["comp2",1],["itq_a",2],["itq_b",1],["word",1]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"koem", name:"해양환경공단", type:"준정부기관", label:"해양환경공단 (6급 일반행정)", screen:"정량", ratio:"30배수",
+    lang:{ max:30, min:800, rule:"band", bands:[[930,30],[865,21],[800,12]] },
+    certMax:40, base:30, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"해양환경공단 채용공고 제25-24호(2025 상반기)·2026 상반기",
+    cutData:"공식 커트라인 미공개 · 30배수 · 2025 상반기 일반행정 394명 응시 293명 서류합격",
+    note:"서류 정량 100점 = 응시자격 부합도 30 + 자기개발노력도 70(어학30·사무8·전공8·회계8·역사8·경험8). 일반행정 토익 800점 미만은 지원 불가입니다.",
+    groups:[
+      G("사무 (8점)", [["comp1",8],["comp2",5],["office",5],["itq_a",2],["mos",2]]),
+      G("전공 (8점 · 기사 이상)", [["any_gisa",8],["any_san",5],["any_skill",2]]),
+      G("회계 (8점)", [["se1",8],["se2",5],["hoe1",2]]),
+      G("역사 (8점)", [["han1",8],["han2",5],["han3",2]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"kpipa", name:"한국출판문화산업진흥원", type:"기타공공기관", label:"한국출판문화산업진흥원 (6급 행정)", screen:"정성", ratio:"7배수",
+    lang:{ max:0 }, certMax:0, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 직원 채용공고(JOB-ALIO)",
+    cutData:"공식 커트라인 미공개 · 서류 7배수(만점 60% 이상) · 2025 하반기 정규직 187명 응시→27명 서류합격",
+    note:"서류는 자소서·경력기술서 정성평가이고, 가점은 취업지원 5/10%·장애 5%·저소득 5%·전북 지역인재 3%(전북 외 2%)·인턴 2~5%입니다.",
+    groups:[],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+
+  /* ===== 기관조사목록 31곳 ===== */
+  {
+    key:"sr", name:"SR", type:"공기업", label:"에스알 SR (일반직 사무)", screen:"정성", ratio:"30배수",
+    lang:{ max:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 일반직 채용공고(SR)",
+    cutData:"공식 커트라인 미공개 · 서류 30배수(자소서+직무적합 평가) · 2025 신입 객실장 611명 응시→363명 서류합격",
+    note:"서류는 자기소개서·직무적합요건 정성평가. 자격 가점은 최대 10%(공통 1개+직무 1개, 기사급 각 3%).",
+    groups:[
+      G("공통 자격 (최고 1개)", [["han3",3],["kbs3p",3],["comp1",3],["adsp",3]]),
+      G("직무 자격 (최고 1개)", [["itg",3],["isg",3],["any_gisa",3],["big",3],["rail_op",3]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.intern]
+  },
+  {
+    key:"ex", name:"한국도로공사", type:"공기업", label:"한국도로공사 (5급 행정)", screen:"적부", ratio:"1차 적부",
+    lang:{ max:0, min:700 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025년 8급/5급 신입(인턴) 인재영입 공고",
+    cutData:"서류는 지원자격 충족 시 전원 필기 응시 · 필기 가산 최대 10%",
+    note:"서류전형은 어학(토익 700 이상)과 자격요건 충족 여부만 봅니다. 자격증·법정가점은 필기 만점의 %로 합산되고 총 10%를 넘지 않아요.",
+    groups:[
+      G("전문자격 (10%)", [["lawyer",10],["cpa",10],["tax",10],["labor",10],["appraiser",10],["scrivener",10],["patent",10]]),
+      G("행정 직무 자격 (1~3%)", [["itg",3],["big",3],["adsp",2],["sqld",2],["its",2],["office",2],["comp1",2],["han1",2],["han2",2],["word",1],["comp2",1]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"kac", name:"한국공항공사", type:"공기업", label:"한국공항공사 (5급갑 사무)", screen:"정량", ratio:"30~60배수", est:true,
+    lang:{ max:60, min:750, full:990, base:0 }, certMax:40, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 상반기·하반기 신입사원(5급갑) 공고",
+    cutData:"공식 커트라인 미공개 · 30배수(5급갑) · 2025 상반기 5,740명 응시→1,583명 서류합격",
+    note:"서류 100점 = 공인어학성적 및 자격증 등. 자소서는 없고 필기합격 후 작성합니다. 어학·자격 세부 배점표는 공고 첨부 확인이 필요해요(추정 배분).",
+    groups:[
+      G("한국사 (최고 1개)", [["han1",10],["han2",8],["han3",6]]),
+      G("국어 (최고 1개)", [["kbs1",10],["kbs2p",8],["kbs3p",6],["kor1",10],["sil1",10],["sil2",8]]),
+      G("IT (최고 1개)", [["comp1",10],["itg",10],["its",8],["office",8],["adsp",8],["sqld",8]]),
+      G("전문·직무 (최고 1개)", [["cpa",10],["lawyer",10],["tax",10],["labor",10],["appraiser",10]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"iiac", name:"인천국제공항공사", type:"공기업", label:"인천국제공항공사 (5급 사무)", screen:"정량", ratio:"50배수",
+    lang:{ max:100, min:800, full:990, base:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기·2026 신입직원 공고",
+    cutData:"공식 커트라인 미공개 · 서류 50배수(사회형평 20배수) · 2025 하반기 사무 3,900명→694명 서류합격",
+    note:"서류 100점 = 공인어학성적 + 우대사항(자격증 3/5/10%·어학 스피킹 1~2%·한능검 2급 3%). 자소서는 필기합격 후 작성합니다.",
+    groups:[
+      G("공통 — 한국사 2급 이상 (3%)", [["han1",3],["han2",3]]),
+      G("직무자격증 (3~10%)", [["cpa",10],["lawyer",10],["tax",10],["labor",10],["appraiser",10],["scrivener",10],["patent",10],["actuary",10],["itg",5],["big",5],["imt",5],["ictt",5],["cst",5],["adp",5],["dap",5],["adsp",3],["sqld",3]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"khnp", name:"한국수력원자력", type:"공기업", label:"한국수력원자력 (대졸 사무)", screen:"정량", ratio:"50배수",
+    lang:{ max:100, min:750, full:850, base:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025년도 제1·3차 신입사원 모집요강(대졸 일반)",
+    cutData:"공식 커트라인 미공개 · 사무 50배수 · 자소서 적부 + 외국어 100 + 자격·면허 가점 1~10",
+    note:"외국어는 토익 850점 이상이면 만점(지원 최소 750). 자격 가점은 1~10점이 중복 합산되고, 사무 고급자격(변호사·KICPA·변리사)은 10점입니다.",
+    groups:[
+      G("공통 — 한국어 (1~2점)", [["kbs2p",2],["sil1",2],["kbs3p",1],["sil3",1]]),
+      G("공통 — 한국사 (1~2점)", [["han1",2],["han2",2],["han3",1]]),
+      G("공통 — IT (2점)", [["comp1",2],["office",2]]),
+      G("사무 고급자격 (5~10점 · 최대 3개)", [["lawyer",10],["patent",10],["cpa",10],["tax",5],["labor",5],["appraiser",5],["scrivener",5],["customs",5]], false)
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"kogas", name:"한국가스공사", type:"공기업", label:"한국가스공사 (6급 사무)", screen:"적부", ratio:"적격자 전원",
+    lang:{ max:0, min:750 }, certMax:0, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 일반직 신입 채용공고",
+    cutData:"서류는 지원자격·입사지원서·어학 진위 적부 → 적격자 전원 필기",
+    note:"어학(토익 750 이상)과 서류 적부만 통과하면 필기 응시가 가능합니다. 고급자격증은 어학조건 면제 + 필기 직무수행 10% 가점이에요.",
+    groups:[],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, {id:"disabled",label:"장애인 10%",pts:10}, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"kdhc", name:"한국지역난방공사", type:"공기업", label:"한국지역난방공사 (사무)", screen:"정량", ratio:"50배수",
+    lang:{ max:10, min:0, full:990, base:0 }, certMax:40, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 신입직원 채용공고(JOB-ALIO)",
+    cutData:"공식 커트라인 미공개 · 서류 50배수(자소서 적부) · 2025 사무 774명→302명 서류합격",
+    note:"서류 가점 50점 = 공통자격 10 + 직무자격 30 + 외국어 10. 자기소개서는 점수 없이 적·부만 봅니다.",
+    groups:[
+      G("공통자격 (최대 10점)", [["han3",5],["kbs3p",5],["comp1",5],["kor3",5],["silj",5]], false),
+      G("직무자격 (최대 2개 · 30점)", [["any_gisa",10],["any_san",5],["itg",10],["safe_g",10]], false)
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"kwater", name:"한국수자원공사", type:"공기업", label:"한국수자원공사 (5급 행정)", screen:"정량", ratio:"70배수",
+    lang:{ max:90, min:0, full:990, base:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 일반직 신입사원 일반 공채",
+    cutData:"공식 커트라인 미공개 · 행정 70배수(기술 30배수) · 2025 하반기 행정 3,559명→2,192명 서류합격",
+    note:"1차 서류 = 어학 90 + 자격증 10. 자소서는 필기합격 후 작성합니다. 우대가점은 서류 만점의 5~10%로 큽니다.",
+    groups:[
+      G("자격증 (최대 10점)", [["itg",5],["comp1",5],["han1",5],["kbs1",5],["adsp",5],["sqld",5],["safe_g",5]], false)
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"koen", name:"한국남동발전", type:"공기업", label:"한국남동발전 (대졸 사무)", screen:"정량", ratio:"30배수", est:true,
+    lang:{ max:70, min:700, full:850, base:0 }, certMax:30, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기·2026 인턴 채용공고",
+    cutData:"공식 커트라인 미공개 · 서류 30배수 · 어학+자격증 정량",
+    note:"서류는 어학·자격증 정량 평가(자소서는 필기합격 후). 공통자격은 한국사·국어·IT 각 5점이고, 2026 인턴 기준 서류는 어학15·자격15·자소서70이었어요.",
+    groups:[
+      G("한국사 (5점 · 3급 이상)", [["han3",5],["han2",5],["han1",5]]),
+      G("국어 (5점)", [["kor3",5],["kbs3p",5],["silj",5]]),
+      G("IT (5점)", [["itg",5],["its",5],["office",5],["comp1",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"kospe", name:"한국남부발전", type:"공기업", label:"한국남부발전 (대졸 사무)", screen:"정량", ratio:"30배수", est:true,
+    lang:{ max:50, min:700, full:850, base:0 }, certMax:50, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 신입사원 채용공고",
+    cutData:"공식 커트라인 미공개 · 서류 30배수 · 외국어성적 + 자격증 가점",
+    note:"외국어는 토익 850점 이상이면 50점 만점. 자격증 가점은 최대 50점 규모이며, 상반기에는 직무능력기반 지원서 40점이 추가된 적이 있습니다.",
+    groups:[
+      G("한국사 (10점)", [["han1",10],["han2",10],["han3",10]]),
+      G("국어 (10점)", [["kbs1",10],["kbs2p",10],["kbs3p",10]]),
+      G("IT (10점)", [["comp1",10],["itg",10],["its",10],["office",10]]),
+      G("전문·직무 (최고 1개)", [["cpa",20],["tax",20],["lawyer",20],["labor",20],["appraiser",20],["scrivener",20],["big",10],["adsp",5],["sqld",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"ewp", name:"한국동서발전", type:"공기업", label:"한국동서발전 (대졸 사무)", screen:"정량", ratio:"30배수",
+    lang:{ max:60, min:700, full:900, base:0 }, certMax:5, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2027 상반기 신입직원 채용공고(2026.11)",
+    cutData:"공식 커트라인 미공개 · 서류 30배수 · 어학 60 + 자격(사무 5)",
+    note:"서류 = 어학 60점(사무 토익 900점 이상 만점) + 자격증 5점(한국사/국어/IT 중 최고 1개). 자소서는 필기합격 후 작성합니다.",
+    groups:[
+      G("공통자격 (최대 1개 · 5점)", [["han3",5],["han2",5],["han1",5],["kor3",5],["kbs3p",5],["silj",5],["comp1",5],["itg",5],["its",5],["office",5],["adsp",5],["adp",5],["sqld",5],["sqlp",5],["dasp",5],["dap",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, {id:"disabled",label:"장애인 10%",pts:10}, BONUS_DEFS.low, BONUS_DEFS.north, {id:"local",label:"지역인재 10%",pts:10}, BONUS_DEFS.intern]
+  },
+  {
+    key:"komipo", name:"한국중부발전", type:"공기업", label:"한국중부발전 (4직급 사무)", screen:"정량", ratio:"30배수",
+    lang:{ max:100, min:700, full:850, base:0 }, certMax:40, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025년 제2차 4직급 신입직원 채용공고",
+    cutData:"공식 커트라인 미공개 · 서류 30배수 · 외국어 100 + 자격증 40",
+    note:"서류는 외국어(토익 700 이상) 100점과 자격증 40점 합산으로 30배수를 뽑습니다. 자소서는 필기합격 후 작성해요.",
+    groups:[
+      G("한국사 (10점)", [["han1",10],["han2",10],["han3",10]]),
+      G("국어 (10점)", [["kbs1",10],["kbs2p",10],["kbs3p",10]]),
+      G("IT (10점)", [["comp1",10],["itg",10],["its",10],["office",10]]),
+      G("전문자격 (10점)", [["cpa",10],["lawyer",10],["tax",10],["labor",10],["appraiser",10]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"kospo", name:"한국서부발전", type:"공기업", label:"한국서부발전 (4직급 사무)", screen:"정량", ratio:"30배수",
+    lang:{ max:60, min:700, full:850, base:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 상반기 4직급 신입사원 모집공고",
+    cutData:"공식 커트라인 미공개 · 서류 30배수 · 외국어 60 + 자격(사무 10) + 입사지원서 10",
+    note:"서류는 외국어 60 + 자격증 10 + 입사지원서 10으로 평가합니다. 2025 하반기 사회형평채용은 서류 적부로 운영됐어요.",
+    groups:[
+      G("공통·전문 자격 (최대 10점)", [["han3",5],["kbs3p",5],["comp1",5],["itg",5],["cpa",10],["lawyer",10],["tax",10],["labor",10],["appraiser",10]], false)
+    ],
+    bonuses:[BONUS_DEFS.vet5, {id:"disabled",label:"장애인 10%",pts:10}, BONUS_DEFS.low, BONUS_DEFS.north, {id:"local",label:"지역인재 10%",pts:10}, BONUS_DEFS.intern]
+  },
+  {
+    key:"komwel", name:"근로복지공단", type:"준정부기관", label:"근로복지공단 (행정직 6급)", screen:"정량", ratio:"10배수",
+    lang:{ max:5, min:700, full:990, base:0 }, certMax:65, eduMax:20, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 신규직원(행정직) 채용공고",
+    cutData:"공식 커트라인 미공개 · 서류 10배수(정량 100점, 가점 시 110점) · 2025 일반 6급 2,502명→573명",
+    note:"서류 정량 100점 = 교육 20 + 전산 20 + 국어 10 + 한국사 10 + 영어 5 + 전문자격 25(+경력 10). 자소서는 적부입니다.",
+    groups:[
+      G("전산자격 (최대 20점)", [["itg",20],["imt",20],["big",20],["isg",20],["its",15],["office",10],["comp2",10],["word",5]]),
+      G("국어능력 (최대 10점)", [["kbs3p",10],["kor3",10],["sil3",10],["kbs4p",8],["silj",10]]),
+      G("한국사 (최대 10점)", [["han1",10],["han2",8],["han3",6]]),
+      G("전문자격 (최대 25점)", [["lawyer",25],["cpa",25],["tax",25],["appraiser",25],["scrivener",25],["labor",25],["actuary",25],["hyg_g",25],["safe_g",25],["sajo2",15],["jikup2",15],["sw1",20],["rehab2",15]], false)
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.local, BONUS_DEFS.intern, BONUS_DEFS.career]
+  },
+  {
+    key:"hrdkorea", name:"한국산업인력공단", type:"준정부기관", label:"한국산업인력공단 (일반직 6급)", screen:"적부", ratio:"필기 2~5배수",
+    lang:{ max:0 }, certMax:0, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 일반직6급 채용공고",
+    cutData:"서류전형 없음 — 지원서 성실 작성 시 전원 필기 응시 · 필기 2~5배수",
+    note:"학력·자격·어학을 아예 기재하지 않는 공정채용입니다. 필기는 직업능력40+한국사20+영어20, 가산점은 필기·면접 만점의 5~10%예요.",
+    groups:[],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"keco", name:"한국환경공단", type:"준정부기관", label:"한국환경공단 (사무 6급)", screen:"정량", ratio:"30배수",
+    lang:{ max:30, min:600, full:990, base:0 }, certMax:70, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"한국환경공단 신입직원 서류전형 평가기준(공고 붙임)",
+    cutData:"공식 커트라인 미공개 · 서류 계량 100점(공통20·전문40·어학30·기타10)",
+    note:"사무 6급 서류 = 공통자격 20 + 전문자격 40 + 어학 30 + 기타(한국사·한국어) 10. 자격증 비중이 60%로 큽니다.",
+    groups:[
+      G("공통자격 (20점)", [["comp1",20],["itg",20],["comp2",10],["its",10],["office",10]]),
+      G("전문자격 (40점)", [["cpa",40],["labor",40],["se1",25],["jaegyeong",25],["se2",15],["hoe1",10],["sajo2",15]], false),
+      G("기타 — 한국사·한국어 (10점)", [["han1",5],["han2",3],["han3",1],["kbs1",5],["kbs2p",3],["kbs3p",1]], false)
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"kicox", name:"한국산업단지공단", type:"준정부기관", label:"한국산업단지공단 (신입 행정)", screen:"적부", ratio:"필기 3배수",
+    lang:{ max:0 }, certMax:0, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 상반기·2026 하반기 신입직원 채용공고",
+    cutData:"서류는 자격요건+자소서 불성실 여부만 확인 → 적격자 전원 필기 · 필기 3배수",
+    note:"서류가 적부라 자소서·경험기술서만 성실히 쓰면 필기 기회가 주어집니다. 필기는 직업공통능력40+직무수행60입니다.",
+    groups:[],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"kosmes", name:"중소벤처기업진흥공단", type:"준정부기관", label:"중소벤처기업진흥공단 (행정 신입)", screen:"정량", ratio:"30배수",
+    lang:{ max:10, min:0, rule:"band", bands:[[955,10],[915,8],[855,6],[760,4],[0,2]] }, certMax:10, eduMax:30, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 상반기 일반직(신입) 채용공고",
+    cutData:"공식 커트라인 미공개 · 서류 30배수 · 계량 50(교육30·자격10·어학10) + 비계량 50(자소서20·계획서20·경험10)",
+    note:"서류 100점 중 계량이 50점입니다. 어학은 토익 955 이상 10점, 915 이상 8점, 855 이상 6점, 760 이상 4점으로 차등 부여돼요.",
+    groups:[
+      G("자격증 (1~10점)", [["cpa",10],["lawyer",10],["tech_sa",10],["cfa3",10],["tax",7],["labor",7],["patent",7],["frm",7],["cisa",7],["appraiser",5],["aicpa",5],["customs",5],["adp",5],["cfp",5],["sajo1",5],["itg",3],["any_gisa",3],["adsp",1],["comp1",1],["han1",1],["han2",1]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"kodit", name:"신용보증기금", type:"준정부기관", label:"신용보증기금 (5급 상경계)", screen:"정성", ratio:"20배수",
+    lang:{ max:10, min:0, full:750, base:750 }, certMax:5, eduMax:0, eduMaxCount:5, bonusMax:6,
+    cut:null, cutSource:"2025 하반기 신입직원 채용공고",
+    cutData:"공식 커트라인 미공개 · 서류 20배수 · 약식논술 90 + 외국어 10 + 가점",
+    note:"서류의 90%가 약식논술입니다. 정량으로 확보할 수 있는 건 외국어 10점(토익 750 이상)과 한국사 2%·ICT 자격 3~5% 가점이에요.",
+    groups:[
+      G("한국사 (2%)", [["han1",2],["han2",2]]),
+      G("ICT 자격 (3~5%)", [["dap",5],["adp",5],["isg",5],["itg",3],["big",3]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"kib", name:"기술보증기금", type:"준정부기관", label:"기술보증기금 (정규직 신입)", screen:"정량", ratio:"20배수",
+    lang:{ max:0 }, certMax:25, eduMax:25, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 정규직 신입직원 채용공고",
+    cutData:"공식 커트라인 미공개 · 서류 20배수 · 자소서50 + 교육25 + 자격25",
+    note:"서류 100점 = 자기소개서 50 + 교육사항 25 + 자격사항 25. 어학은 지원자격(최저 기준)으로만 쓰입니다.",
+    groups:[
+      G("직무 자격 (최고 1개 · 25점)", [["cpa",25],["lawyer",25],["tax",25],["labor",25],["appraiser",25],["patent",25],["scrivener",25],["tech_sa",25],["aicpa",20],["cfa3",20],["frm",20],["itg",15],["isg",15],["big",15],["adsp",8],["sqld",8],["han1",5],["comp1",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"hug", name:"주택도시보증공사", type:"준정부기관", label:"주택도시보증공사 HUG (관리6급)", screen:"적부", ratio:"필기 2.5배수",
+    lang:{ max:0, min:700 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 신입직원 채용공고",
+    cutData:"서류 적부(지원자격+자소서) → 필기 2.5배수 · 어학 TOEIC 700 이상 지원자격",
+    note:"서류는 적부라 자소서만 성실하면 필기 기회가 주어집니다. 전문자격(변호사·KICPA·세무사·계리사 등)은 전 전형 배점의 10% 가점이에요.",
+    groups:[
+      G("전문자격 (10%)", [["lawyer",10],["cpa",10],["tax",10],["actuary",10],["appraiser",10],["labor",10]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.low, BONUS_DEFS.north, BONUS_DEFS.intern]
+  },
+  {
+    key:"kdic", name:"예금보험공사", type:"준정부기관", label:"예금보험공사 (금융일반)", screen:"정량", ratio:"25배수", est:true,
+    lang:{ max:0 }, certMax:50, eduMax:50, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 신입직원 채용안내(KDIC)",
+    cutData:"공식 커트라인 미공개 · 서류 25배수 · 직무관련 교육·자격 100 + 자소서 적부",
+    note:"서류는 교육사항과 자격사항 합산 100점이고 자격증은 가장 높은 1개만 인정됩니다. 어학은 점수화하지 않아요. (교육/자격 세부 배분은 공고표 확인 필요)",
+    groups:[
+      G("직무관련 자격 (최고 1개)", [["cpa",50],["lawyer",50],["appraiser",50],["actuary",50],["cfa3",50],["tax",40],["labor",40],["scrivener",40],["patent",40],["cfa2",30],["frm",30],["adp",30],["dap",30],["imt",30],["ictt",30],["cst",30],["adsp",20],["sqld",20],["itg",20],["han2",10],["han1",10]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, {id:"disabled",label:"장애인 10%",pts:10}, {id:"low",label:"저소득·한부모 3%",pts:3}, {id:"north",label:"북한·다문화·자립 2%",pts:2}, BONUS_DEFS.local, BONUS_DEFS.intern]
+  },
+  {
+    key:"seoulmetro", name:"서울교통공사", type:"지방공기업", label:"서울교통공사 (사무)", screen:"적부", ratio:"필기 1.5배수",
+    lang:{ max:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 신입사원(채용형 인턴) 공개채용 공고",
+    cutData:"서류 적부(자소서 AI 평가) → 필기 1.5배수 · 자격증 가점은 필기 만점 대비",
+    note:"서류는 자기소개서 불성실·블라인드 위반만 걸러냅니다. 필기 가산은 기술사·기능장 10%, 기사 5%, 산업기사 3%, 사무 전문자격 10%, 컴활1급 3%예요.",
+    groups:[
+      G("전문자격 (10%)", [["lawyer",10],["cpa",10],["tax",10],["labor",10],["appraiser",10],["scrivener",10]]),
+      G("기술·컴활 (3~10%)", [["tech_sa",10],["any_gisa",5],["any_san",3],["comp1",3],["rail_op",5],["rail_license",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled, BONUS_DEFS.intern]
+  },
+  {
+    key:"ictr", name:"인천교통공사", type:"지방공기업", label:"인천교통공사 (사무)", screen:"적부", ratio:"필기 1.5배수",
+    lang:{ max:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 신입사원 채용공고",
+    cutData:"서류 적부(자소서) → 필기 · 자격증 가점은 필기 만점 대비",
+    note:"서류는 자소서 적부입니다. 인천 거주(지역) 제한이 있고, 필기 가산 자격증은 공고 별첨 기준이에요.",
+    groups:[
+      G("전문자격 (10%)", [["lawyer",10],["cpa",10],["tax",10],["labor",10],["appraiser",10],["scrivener",10]]),
+      G("기술·컴활 (3~5%)", [["tech_sa",10],["any_gisa",5],["any_san",3],["comp1",3],["rail_op",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled]
+  },
+  {
+    key:"humetro", name:"부산교통공사", type:"지방공기업", label:"부산교통공사 (운영직)", screen:"적부", ratio:"필기 1.5~4배수",
+    lang:{ max:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 상반기 신입사원(일반직) 공개채용 공고",
+    cutData:"서류 적부(자소서) → 필기 · 필기 합격선 공개(가산 포함 60% 이상) · 부울경 거주 제한",
+    note:"서류는 적부이고 자격증 가점이 필기에 붙습니다(1인 1종). 전문자격 5%, 철도교통관제사 3%, 기사·산업기사 3%, 컴활1급 3%예요.",
+    groups:[
+      G("전문자격 (5%)", [["lawyer",5],["patent",5],["cpa",5],["labor",5],["tax",5],["scrivener",5]]),
+      G("직무 자격 (3~5%)", [["rail_op",3],["tech_sa",5],["any_gisa",3],["any_san",3],["comp1",3],["safe_g",3],["big",3]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled]
+  },
+  {
+    key:"dtro", name:"대구교통공사", type:"지방공기업", label:"대구교통공사 (사무)", screen:"적부", ratio:"필기 2배수",
+    lang:{ max:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2026 상반기 신입사원 채용공고",
+    cutData:"서류 적부 → 필기 2배수(4명 이하 직무는 +5명) · 대구·경북 지역 제한(2026)",
+    note:"서류는 적부로 전원 필기 응시가 가능합니다. 자격증 가점은 필기 과목별 만점의 40% 이상 득점자에게만 적용돼요.",
+    groups:[
+      G("전문자격 (10%)", [["lawyer",10],["cpa",10],["tax",10],["labor",10],["appraiser",10],["scrivener",10]]),
+      G("기술·컴활 (3~5%)", [["tech_sa",10],["any_gisa",5],["any_san",3],["comp1",3],["rail_op",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled]
+  },
+  {
+    key:"djct", name:"대전교통공사", type:"지방공기업", label:"대전교통공사 (일반직)", screen:"적부", ratio:"필기 → 서류 → 면접",
+    lang:{ max:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 신규직원 채용(대전시 통합)",
+    cutData:"1차 필기 → 2차 서류심사·면접 · 서류는 적부",
+    note:"필기시험을 먼저 보고, 필기 합격자에 한해 서류·면접을 봅니다. 자격증 가점은 필기 단계에 적용돼요.",
+    groups:[
+      G("전문자격 (10%)", [["lawyer",10],["cpa",10],["tax",10],["labor",10],["appraiser",10],["scrivener",10]]),
+      G("기술·컴활 (3~5%)", [["tech_sa",10],["any_gisa",5],["any_san",3],["comp1",3],["rail_op",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled]
+  },
+  {
+    key:"grtc", name:"광주교통공사", type:"지방공기업", label:"광주교통공사 (사무)", screen:"적부", ratio:"필기 → 서류 → 면접",
+    lang:{ max:0 }, certMax:10, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 신규직원 채용(광주시 통합)",
+    cutData:"1차 필기 → 2차 서류·인성 → 면접 · 서류는 필기합격 후 제출(적부)",
+    note:"광주 지역 제한이 있고, 필기시험을 먼저 봅니다. 자격증 가점은 필기 단계에 적용돼요.",
+    groups:[
+      G("전문자격 (10%)", [["lawyer",10],["cpa",10],["tax",10],["labor",10],["appraiser",10],["scrivener",10]]),
+      G("기술·컴활 (3~5%)", [["tech_sa",10],["any_gisa",5],["any_san",3],["comp1",3],["rail_op",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled]
+  },
+  {
+    key:"sh", name:"서울주택도시공사", type:"지방공기업", label:"서울주택도시공사 SH (사무 6급)", screen:"정성", ratio:"30배수",
+    lang:{ max:0, min:800 }, certMax:3, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2026 하반기 사무·기술직 신입사원 공고",
+    cutData:"공식 커트라인 미공개 · 서류 30배수(자소서70+직무수행계획서30, 만점 60% 이상)",
+    note:"서류는 자기소개서·직무수행계획서 정성평가이고, 어학(토익 800 이상)은 지원자격입니다. 가산은 취업지원 5/10%·주거복지사 3%·사회복지사 1급 3%(2급 2%)예요.",
+    groups:[
+      G("가산 자격 (1~3%)", [["housing_welfare",3],["sw1",3],["sw2",2]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, BONUS_DEFS.disabled]
+  },
+  {
+    key:"gh", name:"경기주택도시공사", type:"지방공기업", label:"경기주택도시공사 GH (행정 6급)", screen:"적부", ratio:"필기 경쟁",
+    lang:{ max:0 }, certMax:0, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"2025 하반기 신입직원 채용공고",
+    cutData:"서류전형 없음(전원 필기) · NCS + 전공 필기로 선발",
+    note:"GH는 공인영어성적을 요구하지 않고 서류 스펙 전형도 없습니다. NCS·전공 필기와 인성검사로 선발해요.",
+    groups:[],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local]
+  },
+  {
+    key:"jbdc", name:"전북개발공사", type:"지방공기업", label:"전북개발공사 (일반행정 6급)", screen:"적부", ratio:"필기 3배수",
+    lang:{ max:0 }, certMax:5, eduMax:0, eduMaxCount:5, bonusMax:5,
+    cut:null, cutSource:"2026 상반기 정규직(신입) 채용공고",
+    cutData:"서류 적부(지역·자격요건) → 필기 3배수 · 자격 가점은 필기 과목별 만점 대비",
+    note:"전북 지역인재 중심 채용입니다. 행정분야 전문자격은 필기 각 과목 만점의 5%, 기술분야는 기술사5%·기사3%·산업기사2% 가점이에요.",
+    groups:[
+      G("전문자격 (5%)", [["cpa",5],["tax",5],["appraiser",5],["labor",5],["patent",5],["lawyer",5]]),
+      G("기술 자격 (2~5%)", [["tech_sa",5],["any_gisa",3],["any_san",2]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local]
+  }
+];
+
+/* 어학 환산에서 스피킹(OPIc) 성적을 함께 인정하는 기관 */
+const SPEAK_ORGS = ["ewp","kospo","komipo","koen","kospe","khnp","kogas","kac","kwater","keco","komwel","kosmes","kodit","hrdkorea","krc"];
+ORGS.forEach(o => { if(SPEAK_ORGS.indexOf(o.key) >= 0 && o.lang) o.lang.speak = true; });
+
+/* ---------- 상태 ---------- */
+let state = {
+  step: 1,
+  toeic: 800,
+  opic: "none",
+  certs: [],
+  eduSchoolCount: 3,
+  eduVocCount: 2,
+  essayPct: 70,
+  bonuses: [],
+  query: "",
+  filter: "all",
+  sort: "name",
+  customOrgs: [],
+  overrides: {},
+  opened: null,
+  noticeText: ""
+};
+
+const OPIC_EQ = { none:0, IM1:700, IM2:841, IM3:925, IH:967, AL:985 };
+const OPIC_LABEL = { none:"선택 안 함", IM1:"IM1 (토익 약 700)", IM2:"IM2 (약 840)", IM3:"IM3 (약 925)", IH:"IH (약 967)", AL:"AL (약 985)" };
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) state = Object.assign(state, JSON.parse(raw));
+  }catch(_){}
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(_){}
+}
+function fmt(n){ return Math.round(n*10)/10; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+/* ---------- 점수 계산 ---------- */
+function effectiveOrg(org){
+  const ov = state.overrides[org.key];
+  if(!ov) return org;
+  const o = Object.assign({}, org);
+  if(ov.langMax != null){ o.lang = Object.assign({}, org.lang, { max: ov.langMax }); }
+  if(ov.certMax != null){ o.certMax = ov.certMax; }
+  if(ov.cut != null){ o.cut = ov.cut; }
+  if(ov.ratio){ o.ratio = ov.ratio; }
+  o.overridden = true;
+  return o;
+}
+
+function langScore(org, p){
+  let eq = Number(p.toeic)||0;
+  if(org.lang && org.lang.speak) eq = Math.max(eq, OPIC_EQ[p.opic]||0);
+  if(!org.lang) return { score:0, eq, gate:false };
+  const min = org.lang.min || 0;
+  if(min && eq < min) return { score:0, eq, gate:true };
+  if(!org.lang.max) return { score:0, eq, gate:false };
+  if(org.lang.rule === "band"){
+    let s = 0;
+    for(const [th,pt] of (org.lang.bands||[])){ if(eq >= th){ s = pt; break; } }
+    return { score:s, eq, gate:false };
+  }
+  if(org.lang.rule === "krc"){
+    const s = eq < 600 ? 0 : Math.min(org.lang.max, 50 + 20*Math.min(eq,850)/850);
+    return { score:fmt(s), eq, gate:false };
+  }
+  if(org.lang.rule === "lh"){
+    const s = eq < 565 ? org.lang.max*0.4 : Math.min(org.lang.max, org.lang.max*eq/990);
+    return { score:fmt(s), eq, gate:false };
+  }
+  const base = (org.lang.base != null) ? org.lang.base : 500;
+  const full = (org.lang.full != null) ? org.lang.full : 990;
+  const f = Math.max(0, Math.min(1, (eq - base) / Math.max(1, full - base)));
+  return { score:fmt(f * org.lang.max), eq, gate:false };
+}
+
+function certScore(org, p){
+  let total = 0;
+  const picked = [];
+  for(const g of (org.groups||[])){
+    const held = g.items.filter(it => p.certs.indexOf(it.id) >= 0);
+    let s = 0;
+    if(held.length){
+      s = g.single ? Math.max.apply(null, held.map(x=>x.pts))
+                   : Math.min(g.cap || 999, held.reduce((a,x)=>a+x.pts,0));
+    }
+    if(org.baseRatio){
+      const best = g.items.reduce((m,x)=>Math.max(m,x.pts),0);
+      s = Math.max(s, best * org.baseRatio);
+    }
+    picked.push({ group:g, held, score:fmt(s) });
+    total += s;
+  }
+  const cap = org.certMax || 0;
+  if(cap > 0){
+    if(org.baseRatio) total = Math.max(total, cap * org.baseRatio);
+    total = Math.min(cap, total);
+  } else {
+    total = 0;
+  }
+  return { total:fmt(total), picked };
+}
+
+function eduScore(org, p){
+  if(!org.eduMax) return 0;
+  const maxCnt = org.eduMaxCount || 5;
+  const school = Number(p.eduSchoolCount !== undefined ? p.eduSchoolCount : (p.eduCount || 0)) || 0;
+  const voc = Number(p.eduVocCount || 0) || 0;
+  const used = org.eduRule === "school_only" ? school : (school + voc);
+  const per = org.eduMax / maxCnt;
+  return fmt(Math.min(org.eduMax, used * per));
+}
+
+function bonusScore(org, p){
+  let sum = 0;
+  for(const b of (org.bonuses||[])){
+    if(p.bonuses.indexOf(b.id) >= 0) sum += b.pts;
+  }
+  if(org.bonusMax) sum = Math.min(org.bonusMax, sum);
+  return fmt(sum);
+}
+
+function essayScore(org, p){
+  if(!org.essayMax) return 0;
+  return fmt(org.essayMax * ((Number(p.essayPct)||70) / 100));
+}
+
+function maxScore(org){
+  return fmt((org.base||0) + (org.lang.max||0) + (org.certMax||0) + (org.eduMax||0) + (org.essayMax||0) + (org.bonusMax||0));
+}
+
+function evalOrg(rawOrg, p){
+  const org = effectiveOrg(rawOrg);
+  const l = langScore(org, p);
+  const c = certScore(org, p);
+  const e = eduScore(org, p);
+  const es = essayScore(org, p);
+  const b = bonusScore(org, p);
+  const total = fmt(l.score + c.total + e + es + b);
+  const max = maxScore(org);
+  let status, statusCls, statusDesc;
+  if(org.screen === "적부"){
+    if(l.gate){ status="지원자격 미달"; statusCls="low"; statusDesc = "어학 최소 " + org.lang.min + "점 필요"; }
+    else { status="서류 적격"; statusCls="pass"; statusDesc = "서류 적부 — 자소서·지원서만 성실하면 필기 응시 가능"; }
+  } else if(org.cut == null){
+    status="커트 미공개"; statusCls="unknown"; statusDesc = org.ratio + " 선발 · 공식 커트라인 비공개";
+  } else {
+    const diff = fmt(total - org.cut);
+    if(diff >= 3){ status="안정"; statusCls="safe"; statusDesc = "커트라인 대비 +" + diff + "점"; }
+    else if(diff >= 0){ status="경합"; statusCls="mid"; statusDesc = "커트라인 대비 +" + diff + "점"; }
+    else { status="커트 미달"; statusCls="low"; statusDesc = "커트라인까지 " + Math.abs(diff) + "점 부족"; }
+  }
+  return { org, lang:l, cert:c, edu:e, essay:es, bonus:b, total, max, status, statusCls, statusDesc };
+}
+
+/* ---------- 1단계 ---------- */
+function renderStep1(){
+  const stage = document.getElementById("stage");
+  const openCats = [];
+  document.querySelectorAll("details.cat[open]").forEach(d => { if(d.getAttribute("data-cat")) openCats.push(d.getAttribute("data-cat")); });
+  const cats = CERT_CATS.map((c, i) => {
+    const n = c.items.filter(([id]) => state.certs.indexOf(id) >= 0).length;
+    return "<details class=\"cat\" data-cat=\"" + esc(c.name) + "\" " + (openCats.indexOf(c.name) >= 0 ? "open" : "") + "><summary>" + esc(c.name) + (n ? " <span style=\"color:var(--primary);font-size:11px;\">" + n + "개 선택</span>" : "") + "</summary>" +
+      "<div class=\"check-grid\">" + c.items.map(([id,label]) =>
+        "<button type=\"button\" class=\"check-btn " + (state.certs.indexOf(id)>=0?"on":"") + "\" data-cert=\"" + id + "\">" +
+        "<span class=\"check-name\">" + esc(label) + "</span><span class=\"check-pts\">선택</span></button>"
+      ).join("") + "</div></details>";
+  }).join("");
+
+  stage.innerHTML =
+    "<div class=\"card\">" +
+      "<h2>1단계. 내 스펙 입력</h2>" +
+      "<p class=\"desc\">한 번만 입력하면 42개 기관의 정량 점수를 한 번에 비교해 드려요. 입력값은 이 기기에 저장됩니다.</p>" +
+
+      "<div class=\"section-label\">어학 성적</div>" +
+      "<div class=\"field\"><label for=\"inToeic\">TOEIC 점수 (없으면 0)</label>" +
+        "<input type=\"number\" id=\"inToeic\" min=\"0\" max=\"990\" step=\"5\" value=\"" + (Number(state.toeic)||0) + "\" inputmode=\"numeric\" />" +
+      "</div>" +
+      "<div class=\"field\"><label for=\"inOpic\">영어 말하기 (오픽·토익스피킹 환산 · 인정 기관만 반영)</label>" +
+        "<select id=\"inOpic\">" + Object.keys(OPIC_LABEL).map(k =>
+          "<option value=\"" + k + "\" " + (state.opic===k?"selected":"") + ">" + OPIC_LABEL[k] + "</option>").join("") +
+        "</select></div>" +
+      "<div class=\"field\"><label for=\"inEssayPct\">자소서·경력기술서 수준 (자소서 배점이 있는 기관만 반영)</label>" +
+        "<select id=\"inEssayPct\">" + [[60,"보통 아래 (60%)"],[70,"보통 (70%)"],[85,"좋음 (85%)"],[95,"매우 좋음 (95%)"]].map(([v,l]) =>
+          "<option value=\"" + v + "\" " + (Number(state.essayPct)===v?"selected":"") + ">" + l + "</option>").join("") +
+        "</select></div>" +
+
+      "<div class=\"section-label\">보유 자격증 <span>" + state.certs.length + "개 선택</span></div>" + cats +
+
+      "<div class=\"section-label\">교육 이수 과목 수 <span>학교교육 · 직업교육 구분</span></div>" +
+      "<div class=\"counter\" style=\"margin-bottom:8px;\"><div class=\"ctrl\">" +
+        "<button type=\"button\" id=\"eduSchoolMinus\">−</button>" +
+        "<span class=\"val\">학교 " + (Number(state.eduSchoolCount ?? state.eduCount ?? 0)||0) + "과목</span>" +
+        "<button type=\"button\" id=\"eduSchoolPlus\">＋</button>" +
+      "</div><div style=\"font-size:11.5px;color:var(--text-sub);max-width:46%;text-align:right;\">대학교 전공·교양</div></div>" +
+      "<div class=\"counter\"><div class=\"ctrl\">" +
+        "<button type=\"button\" id=\"eduVocMinus\">−</button>" +
+        "<span class=\"val\">직업 " + (Number(state.eduVocCount)||0) + "과목</span>" +
+        "<button type=\"button\" id=\"eduVocPlus\">＋</button>" +
+      "</div><div style=\"font-size:11.5px;color:var(--text-sub);max-width:46%;text-align:right;\">K-MOOC·직업훈련 등</div></div>" +
+
+      "<div class=\"section-label\">우대 가점</div>" +
+      "<div class=\"check-grid\" style=\"grid-template-columns:1fr;\">" +
+        PROFILE_BONUSES.map(id => {
+          const b = BONUS_DEFS[id];
+          return "<button type=\"button\" class=\"check-btn " + (state.bonuses.indexOf(id)>=0?"on":"") + "\" data-bonus=\"" + id + "\">" +
+            "<span class=\"check-name\">" + esc(b.label) + "</span><span class=\"check-pts\">해당</span></button>";
+        }).join("") +
+      "</div>" +
+      "<div class=\"tip-box\" style=\"margin-top:14px;font-size:11px;\">" +
+        "데이터 기준: 각 기관 2024~2026 신입(일반행정·사무) 채용공고와 JOB-ALIO 공고 요약. 일부 기관은 배점 비율을 공고 세부표로 확정하지 못해 추정치가 포함되어 있어요(상세 화면에 표시). 지원 전 공고 원문을 꼭 확인하세요." +
+      "</div>" +
+    "</div>";
+
+  document.getElementById("navInner").innerHTML =
+    "<button class=\"btn btn-primary\" data-go=\"2\">42개 기관 점수 보기 →</button>";
+}
+
+/* ---------- 2단계 ---------- */
+function allOrgs(){
+  return ORGS.concat((state.customOrgs||[]).map(name => ({
+    key:"custom:" + name, name, type:"직접 추가", label:name, screen:"정량", ratio:"공고 확인",
+    lang:{ max:30, min:0, full:990, base:0 }, certMax:30, eduMax:20, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"직접 추가", cutData:"공고를 올리면 배점을 반영할 수 있어요.",
+    note:"직접 추가한 기관입니다. 채용공고를 붙여넣으면 배점을 보정할 수 있어요.",
+    groups:[
+      G("한국사 (최고 1개)", [["han1",5],["han2",4],["han3",3]]),
+      G("국어 (최고 1개)", [["kbs1",5],["kbs2p",4],["kbs3p",3],["silj",3]]),
+      G("IT (최고 1개)", [["comp1",5],["itg",5],["its",4],["office",4]]),
+      G("회계·직무 (최고 1개)", [["se1",5],["se2",4],["hoe1",4],["jaegyeong",5],["sajo2",5],["adsp",5]])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local, BONUS_DEFS.intern]
+  })));
+}
+
+function filteredRows(){
+  const q = (state.query||"").trim().toLowerCase();
+  let rows = allOrgs().map(o => ({ o, r: evalOrg(o, state) }));
+  if(q) rows = rows.filter(x => (x.o.name + (x.o.label||"") + x.o.type).toLowerCase().indexOf(q) >= 0);
+  if(state.filter === "safe") rows = rows.filter(x => x.r.statusCls === "safe" || x.r.statusCls === "pass");
+  else if(state.filter === "mid") rows = rows.filter(x => x.r.statusCls === "mid");
+  else if(state.filter === "low") rows = rows.filter(x => x.r.statusCls === "low");
+  else if(state.filter === "unknown") rows = rows.filter(x => x.r.statusCls === "unknown");
+  if(state.sort === "name") rows.sort((a,b) => a.o.name.localeCompare(b.o.name, "ko"));
+  else rows.sort((a,b) => (b.r.max ? b.r.total/b.r.max : 0) - (a.r.max ? a.r.total/a.r.max : 0));
+  return rows;
+}
+
+function rowHtml(x){
+  const o = x.o, r = x.r;
+  const typeLabel = o.type === "직접 추가" ? "직접 추가" : o.type;
+  const screenLabel = o.screen === "적부" ? "적부" : (o.screen === "정성" ? "정성" : (o.screen === "가산점" ? "가산점" : "정량"));
+  const scoreText = (o.screen === "적부" || o.screen === "정성")
+      ? "가산 +" + r.total + "<small>/" + r.max + "</small>"
+      : r.total + "<small>/" + r.max + "점</small>";
+  const meta = screenLabel + " · " + esc(o.ratio) + (o.cut != null ? " · 커트 " + o.cut + "점" : (o.screen==="적부" ? "" : " · 커트 미공개")) + (o.est ? " · 일부 추정" : "");
+  return "<button type=\"button\" class=\"org-row\" data-open=\"" + esc(o.key) + "\">" +
+    "<div class=\"org-main\"><div class=\"org-name\">" + esc(o.name) + "<span class=\"type\">" + esc(typeLabel) + "</span></div>" +
+    "<div class=\"org-meta\">" + meta + "</div></div>" +
+    "<div class=\"org-score\"><div class=\"score\">" + scoreText + "</div>" +
+    "<span class=\"badge " + r.statusCls + "\">" + r.status + "</span></div></button>";
+}
+
+function fillList(){
+  const box = document.getElementById("orgListContainer");
+  if(!box) return;
+  const rows = filteredRows();
+  box.innerHTML = rows.length ? rows.map(rowHtml).join("")
+    : "<div class=\"empty\">검색 결과가 없어요. 아래에서 직접 추가해 보세요!</div>";
+  const countEl = document.getElementById("listCount");
+  if(countEl) countEl.textContent = rows.length + "개";
+}
+
+function renderStep2(){
+  const stage = document.getElementById("stage");
+  const chips = [
+    ["all","전체"],["safe","안정·적격"],["mid","경합·도전"],["low","부족·미달"],["unknown","커트 미공개"]
+  ].map(([k,l]) => "<button type=\"button\" class=\"chip " + (state.filter===k?"on":"") + "\" data-filter=\"" + k + "\">" + l + "</button>").join("");
+
+  stage.innerHTML =
+    "<div class=\"card\">" +
+      "<h2>2단계. 기업별 합격 가능성</h2>" +
+      "<p class=\"desc\">내 스펙 기준으로 계산한 정량 점수와 공고상 커트라인·배수를 비교합니다. 기업을 누르면 항목별 점수와 인정 자격증을 볼 수 있어요.</p>" +
+      "<div class=\"search-box\"><input id=\"orgSearch\" type=\"search\" placeholder=\"🔍 기업 이름 검색 (예: 한전, 교통, 농어촌...)\" value=\"" + esc(state.query||"") + "\" autocomplete=\"off\" /></div>" +
+      "<div class=\"chips\" id=\"filterChips\">" + chips +
+        "<button type=\"button\" class=\"chip " + (state.sort==="name"?"on":"") + "\" data-sort=\"name\">가나다순</button>" +
+        "<button type=\"button\" class=\"chip " + (state.sort==="score"?"on":"") + "\" data-sort=\"score\">달성률순</button>" +
+      "</div>" +
+      "<div style=\"font-size:11px;color:var(--text-sub);margin:2px 0 8px;\"><span id=\"listCount\"></span> · 커트라인은 공개된 경우에만 비교 · 적부 기관은 필기 가산점 기준</div>" +
+      "<div class=\"org-list\" id=\"orgListContainer\"></div>" +
+      "<div class=\"add-custom-box\">" +
+        "<input id=\"customAddInput\" type=\"text\" placeholder=\"목록에 없는 기업 직접 추가\" maxlength=\"40\" />" +
+        "<button type=\"button\" id=\"customAddBtn\">＋ 추가</button>" +
+      "</div>" +
+    "</div>";
+
+  document.getElementById("navInner").innerHTML =
+    "<button class=\"btn btn-soft\" data-go=\"1\">← 스펙 수정</button>" +
+    "<button class=\"btn btn-primary\" data-go=\"1\">처음부터</button>";
+
+  fillList();
+}
+
+/* ---------- 상세 모달 ---------- */
+function openOrg(key){
+  state.opened = key;
+  renderModal();
+  document.getElementById("modalRoot").classList.add("open");
+}
+function closeModal(){
+  state.opened = null;
+  document.getElementById("modalRoot").classList.remove("open");
+}
+
+function renderModal(){
+  const root = document.getElementById("modalRoot");
+  const key = state.opened;
+  const base = allOrgs().filter(o => o.key === key)[0];
+  if(!base){ root.innerHTML = ""; return; }
+  const r = evalOrg(base, state);
+  const o = r.org;
+
+  const screenLabel = o.screen === "적부" ? "적부 (자격·자소서 확인 후 전원 필기)"
+      : o.screen === "정성" ? "정성평가 (자소서·경험 중심)"
+      : o.screen === "가산점" ? "서류 적부 + 필기 가산" : "정량평가";
+
+  const breakdown =
+    "<div class=\"kv\"><span>내 정량 점수</span><b>" + r.total + " / " + r.max + "점</b></div>" +
+    ((o.lang && o.lang.min) ? "<div class=\"kv\"><span>어학 최소 기준 (환산 " + o.lang.min + "점)</span><b style=\"color:" + (r.lang.gate?"var(--danger)":"var(--success)") + "\">" + (r.lang.gate?"미달":"충족") + "</b></div>" : "") +
+    (o.lang.max ? "<div class=\"kv\"><span>어학 (환산 " + r.lang.eq + "점)</span><b>" + r.lang.score + " / " + o.lang.max + "점" + (r.lang.gate?" · 최소점수 미달":"") + "</b></div>" : "") +
+    (o.certMax ? "<div class=\"kv\"><span>자격증</span><b>" + r.cert.total + " / " + o.certMax + "점</b></div>" : "") +
+    (o.eduMax ? "<div class=\"kv\"><span>교육 (학교 " + (Number(state.eduSchoolCount ?? state.eduCount ?? 0)||0) + " + 직업 " + (Number(state.eduVocCount)||0) + "과목)</span><b>" + r.edu + " / " + o.eduMax + "점</b></div>" : "") +
+    (o.essayMax ? "<div class=\"kv\"><span>자소서·경력 (" + (Number(state.essayPct)||70) + "% 가정)</span><b>" + r.essay + " / " + o.essayMax + "점</b></div>" : "") +
+    (o.base ? "<div class=\"kv\"><span>응시자격 기본점</span><b>" + o.base + "점</b></div>" : "") +
+    "<div class=\"kv\"><span>우대 가점</span><b>+" + r.bonus + "점</b></div>";
+
+  const certBlocks = (o.groups||[]).map((g, i) => {
+    const p = r.cert.picked[i];
+    return "<div class=\"grp\"><h4>" + esc(g.name) + "<em>" + p.score + "점" + (g.single?" · 최고 1개":"") + "</em></h4>" +
+      g.items.map(it => {
+        const hit = state.certs.indexOf(it.id) >= 0;
+        return "<div class=\"item " + (hit?"hit":"") + "\">" +
+          "<span>" + (hit?"✓ ":"") + esc(CERT_NAME[it.id]||it.id) + "</span>" +
+          "<span class=\"pts\">+" + it.pts + "</span></div>";
+      }).join("") + "</div>";
+  }).join("") || "<div class=\"tip-box\" style=\"margin-top:10px;\">이 기관은 자격증 점수를 반영하지 않습니다(서류 정성/적부).</div>";
+
+  const cutLine = o.cut != null
+    ? "커트라인 <b>" + o.cut + "점</b> (" + esc(o.cutSource||"") + ")"
+    : "<b>공식 커트라인 미공개</b> · " + esc(o.ratio) + " 선발";
+
+  const barPct = r.max ? Math.min(100, Math.max(0, r.total / r.max * 100)) : 0;
+  const cutPct = (o.cut != null && r.max) ? Math.min(100, Math.max(0, o.cut / r.max * 100)) : null;
+
+  root.innerHTML =
+    "<div class=\"sheet\">" +
+      "<div class=\"sheet-head\"><div><h3>" + esc(o.name) + (o.est?"<span class=\"est\">일부 추정</span>":"") + "</h3>" +
+      "<div class=\"sub\">" + esc(o.label||"") + " · " + screenLabel + "</div></div>" +
+      "<button type=\"button\" class=\"sheet-close\" data-close=\"1\">✕</button></div>" +
+
+      "<div class=\"verdict " + r.statusCls + "\"><b>" + r.status + "</b><span>" + esc(r.statusDesc) + "</span></div>" +
+
+      "<div class=\"bar\"><i style=\"width:" + barPct + "%\"></i>" + (cutPct!=null?"<u style=\"left:calc(" + cutPct + "% - 1px)\"></u>":"") + "</div>" +
+      "<div class=\"meter\"><span>내 점수 " + r.total + "점</span><span>" + (o.cut!=null ? "커트 " + o.cut + "점" : "만점 " + r.max + "점") + "</span></div>" +
+
+      "<div style=\"margin-top:12px;\">" + breakdown + "</div>" +
+
+      "<div class=\"tip-box\" style=\"margin-top:10px;\"><strong>전형 개요</strong><br/>" +
+        screenLabel + " · " + esc(o.ratio) + "<br/>" + cutLine +
+        "<div style=\"margin-top:6px;\">" + esc(o.cutData||"") + "</div></div>" +
+
+      "<div style=\"font-size:12px;font-weight:800;color:var(--text);margin:16px 0 4px;\">인정 자격증과 내 점수</div>" + certBlocks +
+
+      "<div class=\"tip-box\" style=\"margin-top:12px;\"><strong>📌 참고</strong><br/>" + esc(o.note||"") + "</div>" +
+
+      "<div style=\"font-size:12px;font-weight:800;color:var(--text);margin:16px 0 6px;\">공고로 배점 보정 (선택)</div>" +
+      "<div class=\"field\"><label for=\"noticeText\">공고문의 서류·가산점 부분을 붙여넣으면 배점을 찾아 반영해요</label>" +
+        "<textarea id=\"noticeText\" rows=\"3\" placeholder=\"예: 서류전형 어학 70점 자격증 30점 30배수\">" + esc(state.noticeText||"") + "</textarea></div>" +
+      "<label class=\"upload-zone\" style=\"display:block;border:1.5px dashed var(--border);border-radius:12px;padding:12px;text-align:center;font-size:12px;color:var(--text-sub);\">" +
+        "📄 공고 파일 선택 (PDF·TXT)" +
+        "<input type=\"file\" id=\"noticeFile\" accept=\".pdf,.txt\" style=\"position:absolute;left:-9999px;width:1px;height:1px;opacity:0\" />" +
+      "</label>" +
+      "<button type=\"button\" class=\"btn btn-soft\" id=\"applyNotice\" style=\"width:100%;margin-top:10px;\">이 공고 기준으로 반영하기</button>" +
+
+      "<div class=\"tip-box\" style=\"margin-top:12px;font-size:11px;\">" +
+        "출처: " + esc(o.cutSource||"각 기관 채용공고") + ". 세부 배점·자격 인정범위는 지원 전 공고 원문으로 꼭 확인하세요. 본 계산은 참고용입니다." +
+      "</div>" +
+    "</div>";
+}
+
+/* ---------- 공고 파싱 ---------- */
+function parseNotice(text){
+  const out = {};
+  const t = String(text||"");
+  let m = t.match(/(?:외국어|어학|영어)[^\d]{0,15}(\d{1,3})\s*점/);
+  if(m) out.langMax = Math.min(150, Number(m[1]));
+  m = t.match(/자격(?:증|사항|등)?[^\d]{0,15}(\d{1,3})\s*점/);
+  if(m) out.certMax = Math.min(150, Number(m[1]));
+  m = t.match(/(\d{1,3}(?:\.\d)?)\s*배수/);
+  if(m) out.ratio = m[1] + "배수";
+  m = t.match(/(?:커트라인|합격선|커트)[^\d]{0,10}(\d{1,3}(?:\.\d)?)\s*점/);
+  if(m) out.cut = Number(m[1]);
+  return out;
+}
+
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  setTimeout(() => el.classList.remove("on"), 1800);
+}
+
+/* ---------- 렌더 ---------- */
+function render(){
+  document.querySelectorAll("#stepper .step-tab").forEach(t => {
+    const s = Number(t.getAttribute("data-step"));
+    t.classList.toggle("active", s === state.step);
+    t.classList.toggle("done", s < state.step);
+  });
+  if(state.step === 1) renderStep1(); else renderStep2();
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-step]");
+  if(tab){ state.step = Number(tab.getAttribute("data-step")); save(); render(); window.scrollTo({top:0}); return; }
+
+  const go = e.target.closest("[data-go]");
+  if(go){ state.step = Number(go.getAttribute("data-go")); save(); render(); window.scrollTo({top:0}); return; }
+
+  const cert = e.target.closest("[data-cert]");
+  if(cert){
+    const id = cert.getAttribute("data-cert");
+    state.certs = state.certs.indexOf(id) >= 0 ? state.certs.filter(x=>x!==id) : state.certs.concat([id]);
+    save(); render(); return;
+  }
+
+  const bonus = e.target.closest("[data-bonus]");
+  if(bonus){
+    const id = bonus.getAttribute("data-bonus");
+    state.bonuses = state.bonuses.indexOf(id) >= 0 ? state.bonuses.filter(x=>x!==id) : state.bonuses.concat([id]);
+    save(); render(); return;
+  }
+
+  if(e.target.id === "eduSchoolMinus"){ state.eduSchoolCount = Math.max(0, (Number(state.eduSchoolCount ?? state.eduCount ?? 0)||0)-1); save(); render(); return; }
+  if(e.target.id === "eduSchoolPlus"){ state.eduSchoolCount = Math.min(20, (Number(state.eduSchoolCount ?? state.eduCount ?? 0)||0)+1); save(); render(); return; }
+  if(e.target.id === "eduVocMinus"){ state.eduVocCount = Math.max(0, (Number(state.eduVocCount)||0)-1); save(); render(); return; }
+  if(e.target.id === "eduVocPlus"){ state.eduVocCount = Math.min(20, (Number(state.eduVocCount)||0)+1); save(); render(); return; }
+
+  const flt = e.target.closest("[data-filter]");
+  if(flt){ state.filter = flt.getAttribute("data-filter"); save(); render(); return; }
+
+  const srt = e.target.closest("[data-sort]");
+  if(srt){ state.sort = srt.getAttribute("data-sort"); save(); render(); return; }
+
+  const op = e.target.closest("[data-open]");
+  if(op){ openOrg(op.getAttribute("data-open")); return; }
+
+  if(e.target.closest("[data-close]") || e.target.id === "modalRoot"){ closeModal(); return; }
+
+  if(e.target.id === "customAddBtn"){
+    const inp = document.getElementById("customAddInput");
+    const val = (inp ? inp.value : "").trim();
+    if(!val) return;
+    if(!state.customOrgs) state.customOrgs = [];
+    if(state.customOrgs.indexOf(val) < 0 && !ORGS.some(o=>o.name===val)) state.customOrgs.push(val);
+    if(inp) inp.value = "";
+    save(); fillList(); toast("기업을 추가했어요");
+    return;
+  }
+
+  if(e.target.id === "applyNotice"){
+    const ta = document.getElementById("noticeText");
+    const parsed = parseNotice(ta ? ta.value : "");
+    const keys = Object.keys(parsed);
+    if(!keys.length){ toast("배점 숫자를 찾지 못했어요"); return; }
+    state.overrides[state.opened] = Object.assign({}, state.overrides[state.opened]||{}, parsed);
+    save(); renderModal(); fillList(); toast("공고 배점을 반영했어요");
+    return;
+  }
+});
+
+/* 검색: 검색창 DOM은 그대로 두고 목록만 갱신 (iOS 한글 IME 보호) */
+document.addEventListener("input", (e) => {
+  const id = e.target.id;
+  if(id === "orgSearch"){
+    state.query = e.target.value;
+    if(e.isComposing) return;
+    fillList();
+    return;
+  }
+  if(id === "inToeic"){ state.toeic = Number(e.target.value)||0; save(); return; }
+  if(id === "noticeText"){ state.noticeText = e.target.value; return; }
+}, true);
+
+document.addEventListener("compositionend", (e) => {
+  if(e.target.id === "orgSearch"){
+    state.query = e.target.value;
+    fillList();
+  }
+}, true);
+
+document.addEventListener("change", (e) => {
+  if(e.target.id === "inOpic"){ state.opic = e.target.value; save(); return; }
+  if(e.target.id === "inEssayPct"){ state.essayPct = Number(e.target.value)||70; save(); return; }
+  if(e.target.id === "noticeFile"){
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    if(f.type.indexOf("text") === 0 || /\.txt$/i.test(f.name)){
+      const reader = new FileReader();
+      reader.onload = () => {
+        const ta = document.getElementById("noticeText");
+        if(ta) ta.value = String(reader.result||"").slice(0, 8000);
+        state.noticeText = ta ? ta.value : "";
+        toast("파일을 읽었어요. '반영하기'를 눌러주세요");
+      };
+      reader.readAsText(f);
+    } else {
+      toast("PDF는 텍스트로 복사해 붙여넣어 주세요");
+    }
+  }
+}, true);
+
+load();
+render();
+</script>
+</body>
+</html>
