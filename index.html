@@ -157,7 +157,7 @@
 <div class="wrap">
   <header>
     <h1>공기업 서류 가산점·합격 예측기</h1>
-    <p>내 스펙을 한 번 입력하면 42개 기관 서류 점수를 한 번에 비교해요 (2024~2026 공고 기준)</p>
+    <p>내 스펙을 한 번 입력하면 43개 기관 서류 점수를 한 번에 비교해요 (2024~2026 공고 기준)</p>
   </header>
   <div class="stepper" id="stepper">
     <button class="step-tab" data-step="1"><span class="num">1</span>내 스펙 입력</button>
@@ -186,11 +186,20 @@ const CERT_CATS = [
   { name: "국어·글쓰기", items: [
     ["kbs1","KBS한국어능력 1급"],["kbs2p","KBS한국어능력 2+급"],["kbs3p","KBS한국어능력 3+급"],["kbs4p","KBS한국어능력 4+급"],
     ["kor1","국어능력인증 1급"],["kor2","국어능력인증 2급"],["kor3","국어능력인증 3급"],["kor4","국어능력인증 4급"],
-    ["sil1","실용글쓰기 1급"],["sil2","실용글쓰기 2급"],["silj","실용글쓰기 준2급"],["sil3","실용글쓰기 3급"]
+    ["sil1","실용글쓰기 1급"],["sil2","실용글쓰기 2급"],["silj","실용글쓰기 준2급"],["sil3","실용글쓰기 3급"],
+    ["kbs2m","KBS한국어능력 2-급"]
+  ]},
+  { name: "수리·경제", items: [
+    ["silmath1","실용수학 1급"],["silmath2","실용수학 2급"],["silmath3","실용수학 3급"],
+    ["maekyung_best","매경TEST 최우수"],["maekyung_woo","매경TEST 우수"],
+    ["tesat_s","TESAT S급"],["tesat1","TESAT 1급"],["tesat2","TESAT 2급"],["tesat3","TESAT 3급"]
   ]},
   { name: "IT·데이터", items: [
     ["comp1","컴퓨터활용능력 1급"],["comp2","컴퓨터활용능력 2급"],["comp3","컴퓨터활용능력 3급"],
     ["office","사무자동화산업기사"],["word","워드프로세서(구 1급)"],["itq_a","ITQ A등급"],["itq_b","ITQ B등급"],["mos","MOS Master"],
+    ["diat_h","DIAT 고급"],["diat_m","DIAT 중급"],["pct_a","PC활용능력평가 A급"],["pct_b","PC활용능력평가 B급"],
+    ["etest1","E-test Professionals 1급"],["etest2","E-test Professionals 2급"],
+    ["internet_ex","인터넷정보관리사 전문가"],["internet1","인터넷정보관리사 1급"],
     ["itg","정보처리기사"],["its","정보처리산업기사"],["itf","정보처리기능사"],["isg","정보보안기사"],["iss","정보보안산업기사"],
     ["big","빅데이터분석기사"],["adsp","ADsP"],["adp","ADP"],["sqld","SQLD"],["sqlp","SQLP"],["dasp","DAsP"],["dap","DAP"],
     ["aicea","AICE Associate"],["aicep","AICE Professional"],
@@ -198,14 +207,17 @@ const CERT_CATS = [
   ]},
   { name: "회계·금융", items: [
     ["se1","전산세무 1급"],["se2","전산세무 2급"],["hoe1","전산회계 1급"],["hoe2","전산회계 2급"],
-    ["hoegye1","회계관리 1급"],["hoegye2","회계관리 2급"],["jaegyeong","재경관리사"],["tat1","TAT 1급"],["fat1","FAT 1급"],
-    ["semu1","세무회계 1급"],["semu2","세무회계 2급"],["erp","ERP정보관리사"],["ifrs","IFRS관리사"],["jeonsan_unyong1","전산회계운용사 1급"],
+    ["hoegye1","회계관리 1급"],["hoegye2","회계관리 2급"],["jaegyeong","재경관리사"],["tat1","TAT 1급"],["tat2","TAT 2급"],["fat1","FAT 1급"],
+    ["semu1","세무회계 1급"],["semu2","세무회계 2급"],["semu3","세무회계 3급"],["erp","ERP정보관리사 1급"],["erp2","ERP정보관리사 2급"],["ifrs","IFRS관리사"],["jeonsan_unyong1","전산회계운용사 1급"],["jeonsan_unyong2","전산회계운용사 2급"],["hospital_admin","병원행정사"],
     ["invest","투자자산운용사"],["credit","신용분석사"],["fin_analyst","금융투자분석사"],["cfp","CFP"],["afpk","AFPK"],["fp","자산관리사(FP)"]
   ]},
   { name: "전문자격", items: [
     ["cpa","공인회계사(KICPA)"],["aicpa","AICPA"],["tax","세무사"],["labor","공인노무사"],["lawyer","변호사"],["patent","변리사"],
     ["appraiser","감정평가사"],["scrivener","법무사"],["actuary","보험계리사"],["customs","관세사"],
-    ["cfa3","CFA Level 3"],["cfa2","CFA Level 2"],["frm","FRM"],["cia","CIA"],["cisa","CISA"],["cissp","CISSP"]
+    ["cfa3","CFA Level 3"],["cfa2","CFA Level 2"],["frm","FRM"],["cia","CIA"],["cisa","CISA"],["cissp","CISSP"],
+    ["admin_sa","행정사"],["admin_mgr1","행정관리사 1급"],["admin_mgr2","행정관리사 2급"],["admin_mgr3","행정관리사 3급"],
+    ["consumer1","소비자전문상담사 1급"],["consumer2","소비자전문상담사 2급"],["cs_leader","CS Leaders(관리사)"],
+    ["smat1","SMAT 1급(컨설턴트)"],["smat2","SMAT 2급(관리자)"],["munseo1","문서실무사 1급"],["csam2","소프트웨어자산관리사(C-SAM) 2급"]
   ]},
   { name: "조사·복지·상담", items: [
     ["sajo1","사회조사분석사 1급"],["sajo2","사회조사분석사 2급"],["sw1","사회복지사 1급"],["sw2","사회복지사 2급"],
@@ -239,9 +251,11 @@ const BONUS_DEFS = {
   north:     { id:"north",     label:"북한·다문화·자립", pts:5 },
   local:     { id:"local",     label:"비수도권·지역인재", pts:3 },
   intern:    { id:"intern",    label:"기관 인턴 수료", pts:5 },
-  career:    { id:"career",    label:"공공기관 경력", pts:5 }
+  career:    { id:"career",    label:"공공기관 경력", pts:5 },
+  korhist:   { id:"korhist",   label:"한국사 2급 이상", pts:2 },
+  eldercare: { id:"eldercare", label:"노인일자리 관련 경력 730일+", pts:3 }
 };
-const PROFILE_BONUSES = ["local","vet5","vet10","disabled","low","north","intern","career"];
+const PROFILE_BONUSES = ["local","vet5","vet10","disabled","low","north","intern","career","korhist","eldercare"];
 
 /* ---------- 기관 데이터 ---------- */
 const G = (name, items, single) => ({ name, items: items.map(([id,pts]) => ({id,pts})), single: single !== false });
@@ -765,6 +779,44 @@ const ORGS = [
       G("기술 자격 (2~5%)", [["tech_sa",5],["any_gisa",3],["any_san",2]])
     ],
     bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.disabled, BONUS_DEFS.local]
+  },
+
+  /* ===== 2026-12-03 추가: 한국노인인력개발원 (공고문·붙임1 원문 반영) ===== */
+  {
+    key:"kordi", name:"한국노인인력개발원", type:"준정부기관", label:"한국노인인력개발원 (일반신입 행정)", screen:"정량", ratio:"10배수", est:true,
+    lang:{ max:0 }, certMax:40, eduMax:0, eduMaxCount:5, bonusMax:10,
+    cut:null, cutSource:"공고 제2027-1호 정규직(일반신입·고졸신입) 공고문·붙임1 인정자격증 (2026.11.30)",
+    cutData:"공식 커트라인 미공개 · 서류 10배수(가산점 합산 고득점순, 기준 초과 동점자는 전원 합격) → 필기 5배수(총점 60% 미만 과락) → 구조화 면접",
+    note:"1차 서류 = 정량(자격증·교육·경력) + 정성(자소서 기반 조직적합성·직무적합성) + 적부심사로 10배수를 뽑아요. 붙임1 '인정 자격증' 표의 자격증별 점수를 그대로 넣었습니다(최고 공인회계사·세무사 36점). 표는 자격사항 40점 기준으로 보여 분류별 최고 1개씩 합산해 40점 상한으로 계산했는데, 여러 자격증 합산 규칙 자체는 공고에 없어 추정입니다. 교육·경력·정성 배점은 공고에 공개되지 않아 점수에 넣지 못했고, 어학은 학력 제한이 없어 정량 항목이 아니에요. 가산점은 중복 시 유리한 1개만 적용됩니다.",
+    groups:[
+      G("경영·경제 (분류별 최고 1개)", [
+        ["labor",29.6],["mgmt_guide",24],["admin_mgr1",24],["sajo1",20],["admin_sa",20],["admin_mgr2",16],
+        ["maekyung_best",16],["tesat_s",16],["tesat1",15.2],["sajo2",14.4],["maekyung_woo",14.4],["tesat2",14.4],
+        ["tesat3",13.6],["admin_mgr3",11.2],["erp",4.8],["erp2",3.2]
+      ]),
+      G("회계 (분류별 최고 1개)", [
+        ["cpa",36],["tax",36],["jeonsan_unyong1",14.4],["se1",12.8],["tat1",12.8],["jeonsan_unyong2",11.2],["jaegyeong",11.2],
+        ["se2",8],["tat2",8],["hospital_admin",8],["semu1",7.2],["semu2",4.8],["hoegye1",4],["hoegye2",3.2],["hoe1",3.2],["fat1",3.2],["semu3",2.4]
+      ]),
+      G("안내·고객서비스 (분류별 최고 1개)", [
+        ["consumer1",24],["consumer2",14.4],["smat1",8],["cs_leader",4.8],["smat2",4.8]
+      ]),
+      G("복지·상담 (분류별 최고 1개)", [
+        ["jikup1",24],["jikup2",16],["sw1",16]
+      ]),
+      G("국어능력 (분류별 최고 1개)", [
+        ["kor1",8],["kbs1",8],["kor2",6.4],["kbs2p",6.4],["kor3",4],["kbs2m",4],["sil1",4],
+        ["sil2",3.2],["kor4",2.4],["kbs3p",2.4],["silj",2.4],["sil3",1.6]
+      ]),
+      G("수리능력 (분류별 최고 1개)", [
+        ["silmath1",7.2],["silmath2",4.8],["silmath3",2.4]
+      ]),
+      G("기초사무 (분류별 최고 1개)", [
+        ["office",12.8],["comp1",11.2],["csam2",9.6],["comp2",4.8],["diat_h",4.8],["pct_a",4.8],["itq_a",4.8],["etest1",4.8],["internet_ex",4.8],
+        ["word",3.2],["munseo1",3.2],["diat_m",3.2],["pct_b",3.2],["itq_b",3.2],["etest2",3.2],["internet1",3.2]
+      ])
+    ],
+    bonuses:[BONUS_DEFS.vet5, BONUS_DEFS.vet10, {id:"disabled",label:"장애인 5%",pts:5}, {id:"low",label:"저소득·한부모 2%",pts:2}, {id:"north",label:"북한·다문화·자립 2%",pts:2}, {id:"local",label:"비수도권 지역인재 2%",pts:2}, BONUS_DEFS.korhist, BONUS_DEFS.eldercare, {id:"intern",label:"체험형 청년인턴(최대 3.5%)",pts:3.5}]
   }
 ];
 
@@ -941,7 +993,7 @@ function renderStep1(){
   stage.innerHTML =
     "<div class=\"card\">" +
       "<h2>1단계. 내 스펙 입력</h2>" +
-      "<p class=\"desc\">한 번만 입력하면 42개 기관의 정량 점수를 한 번에 비교해 드려요. 입력값은 이 기기에 저장됩니다.</p>" +
+      "<p class=\"desc\">한 번만 입력하면 43개 기관의 정량 점수를 한 번에 비교해 드려요. 입력값은 이 기기에 저장됩니다.</p>" +
 
       "<div class=\"section-label\">어학 성적</div>" +
       "<div class=\"field\"><label for=\"inToeic\">TOEIC 점수 (없으면 0)</label>" +
@@ -984,7 +1036,7 @@ function renderStep1(){
     "</div>";
 
   document.getElementById("navInner").innerHTML =
-    "<button class=\"btn btn-primary\" data-go=\"2\">42개 기관 점수 보기 →</button>";
+    "<button class=\"btn btn-primary\" data-go=\"2\">43개 기관 점수 보기 →</button>";
 }
 
 /* ---------- 2단계 ---------- */
